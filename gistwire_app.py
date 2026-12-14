@@ -34,7 +34,7 @@ import streamlit as st
 
 from langchain_config import (COMPANY_MODE, LANGUAGES, MODEL_OPTIONS, NEWS_WINDOW_DAYS, ORIGINAL_LANGUAGE,SENTIMENT_LABELS, SENTIMENT_WORDS, SORT_OPTIONS, TOPIC_MODE,
                               LLMUnavailableError, analyse_sentiment, available_model_labels, build_docx_report, build_pdf_report,build_query, default_model_label, 
-                              describe_error, format_published, generate_summary, get_coverage_trend, get_news_articles, get_source_options, localise, missing_setup, now_text, translate_result)
+                              describe_error, format_published, generate_summary, get_coverage_trend, get_news_articles, get_source_options, localise, missing_setup, now_text, suggest_query, translate_result)
 
 # ------------------------------------------------------------------------------
 # Settings
@@ -364,7 +364,12 @@ def render_result(result):
                 f'{settings["start"]} to {settings["end"]} · {len(articles)} article(s) · sorted: {settings["sort_label"].lower()}</span>',
                 unsafe_allow_html=True)
     if not articles:
-        st.warning("No relevant news articles found. Try broader words, a longer date range or fewer source filters.")
+        st.warning("No relevant news articles found. Check the spelling, or try broader words, a longer date range or fewer source filters.")
+        if "suggestion" not in result:                                  # ask once per search; the news search does not correct spelling itself
+            with st.spinner("Checking the spelling…"):
+                result["suggestion"] = suggest_query(result["query_text"], st.session_state["model_label"])
+        if result["suggestion"]:
+            st.button(f"Did you mean “{result['suggestion']}”? Search for it", on_click=use_example, args=(result["suggestion"],))
         return
     if st.session_state.get("translate_error"):
         st.warning(st.session_state.pop("translate_error"))

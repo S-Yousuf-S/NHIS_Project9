@@ -368,6 +368,26 @@ def run_chain(template, variables, model_label, quick=False):
     raise LLMUnavailableError(attempts)
 
 
+SPELLING_TEMPLATE = """The search phrase below found no news articles. If it contains a likely spelling mistake in a name or a word,
+reply with ONLY the corrected phrase, on one line. If it looks correct, reply with exactly: SAME
+Do not explain and do not add quotation marks.
+
+Search phrase: {query}"""
+
+
+def suggest_query(query, model_label):
+    """For a search that found nothing: the likely intended spelling, or None. One short model call; never raises."""
+    try:
+        text = run_chain(SPELLING_TEMPLATE, {"query": query}, model_label, quick=True)["text"]
+    except LLMUnavailableError:
+        return None
+    lines = [line.strip().strip('"\u201c\u201d\'') for line in text.strip().splitlines() if line.strip()]
+    guess = lines[0] if lines else ""
+    if not guess or guess.upper() == "SAME" or guess.lower() == query.strip().lower() or len(guess) > 120:
+        return None
+    return guess
+
+
 def generate_summary(query, articles, mode, model_label):
     template = COMPANY_TEMPLATE if mode == COMPANY_MODE else TOPIC_TEMPLATE
     return run_chain(template, {"query": query, "summaries": format_articles(articles)}, model_label)

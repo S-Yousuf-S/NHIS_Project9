@@ -223,4 +223,11 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Project 9 virtual environment
+.env
+.venv/
 NEWS_ENV/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+check_groq.py
+CHANGES_*.md

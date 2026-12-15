@@ -130,11 +130,12 @@ def default_model_label():
 
 
 def _candidate_labels(selected):
-    """Chosen model first, then the other provider as fallback (Groq -> Gemini, Gemini -> Groq)."""
-    spec = MODEL_OPTIONS.get(selected, MODEL_OPTIONS[DEFAULT_LABEL])
+    """Chosen option first, then Backup (Gemini), then the other Groq options, so one busy service never ends the search."""
     selected = selected if selected in MODEL_OPTIONS else DEFAULT_LABEL
-    backup = GEMINI_LABEL if spec["provider"] == "groq" else DEFAULT_LABEL
-    return [label for label in (selected, backup) if _has_key(MODEL_OPTIONS[label])]
+    others = [label for label, spec in MODEL_OPTIONS.items() if spec["provider"] == "groq"]
+    order = [selected, GEMINI_LABEL] + others
+    unique = list(dict.fromkeys(order))
+    return [label for label in unique if _has_key(MODEL_OPTIONS[label])]
 
 
 @lru_cache(maxsize=8)
@@ -167,6 +168,8 @@ def describe_error(exc):
         return "the API key was rejected"
     if "429" in text or "rate limit" in lowered or "quota" in lowered or name == "RateLimitError":
         return "rate limit or quota reached"
+    if "503" in text or "unavailable" in lowered or "overloaded" in lowered or "high demand" in lowered:
+        return "the service is busy right now"
     if "404" in text or ("model" in lowered and any(word in lowered for word in ("not found", "decommissioned", "does not exist"))):
         return "this option is not available right now"
     if "connection" in lowered or "timeout" in lowered or "timed out" in lowered or name in ("ConnectionError", "Timeout", "ConnectTimeout", "ReadTimeout"):

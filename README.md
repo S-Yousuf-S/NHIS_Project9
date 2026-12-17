@@ -332,7 +332,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 | Interface | 4 | Help icons, tooltip layout, branding |
 | Setup and security | 4 | Clean install, no keys in the repository, no keys in errors, the deployed app |
 
-**Defects found while testing and fixed (17).** The ones that changed the design most:
+**Defects found while testing and fixed (20).** The ones that changed the design most:
 
 - **Unrelated articles.** NewsAPI matches the whole article text, so a search such as *Golden Globes* returned unrelated stories. A relevance check and a fourfold fetch fixed it.
 - **Retired models.** The first Groq models were no longer available for the account, so every option failed. The options now use models that were tested with a direct call.

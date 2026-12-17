@@ -287,8 +287,9 @@ def run_search():
         try:
             articles = cached_articles(query, str(start), str(end), source_ids, SORT_OPTIONS[state["sort_label"]], state["n_articles"])
         except Exception as exc:
-            status.update(label="Could not retrieve news", state="error")
-            st.error(describe_error(exc))
+            status.update(label="Could not retrieve news", state="error", expanded=True)
+            reason = describe_error(exc)
+            st.error(reason[:1].upper() + reason[1:])
             return
         result = {"query_text": query_text, "query": query, "articles": articles, "summary": None, "model": None, "sentiment": None,
                   "trend": None, "notes": notes, "generated_at": now_text(), "translations": {},

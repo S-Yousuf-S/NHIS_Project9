@@ -144,7 +144,7 @@ def get_llm(provider, model, quick=False):
     quick=True asks the GPT-OSS models to think briefly: translation needs no deep reasoning and is much faster this way."""
     if provider == "groq":
         extra = {"reasoning_effort": "low"} if quick and model.startswith("openai/gpt-oss") else {}
-        return ChatGroq(api_key=os.getenv("GROQ_API_KEY"), model=model, temperature=0.2, max_retries=1, timeout=60, **extra)
+        return ChatGroq(api_key=os.getenv("GROQ_API_KEY"), model=model, temperature=0.2, max_retries=0 if quick else 1, timeout=60, **extra)
     return ChatGoogleGenerativeAI(api_key=os.getenv("GOOGLE_API_KEY"), model=model, retries=1, timeout=60)
 
 def describe_error(exc):
@@ -491,6 +491,40 @@ def mostly_english(text, language):
     return letters > 0 and latin / letters > 0.2
 
 
+HEADING_WORDS = {
+    "executive summary": {"Hindi": "कार्यकारी सारांश", "Marathi": "कार्यकारी सारांश", "Tamil": "நிர்வாகச் சுருக்கம்",
+                          "Spanish": "Resumen ejecutivo", "French": "Résumé exécutif", "Korean": "핵심 요약"},
+    "key news developments": {"Hindi": "प्रमुख समाचार विकास", "Marathi": "प्रमुख बातम्या घडामोडी", "Tamil": "முக்கிய செய்தி முன்னேற்றங்கள்",
+                              "Spanish": "Principales novedades de las noticias", "French": "Principaux développements de l'actualité", "Korean": "주요 뉴스 동향"},
+    "potential business, market or wider implications": {"Hindi": "संभावित व्यावसायिक, बाजार या व्यापक प्रभाव", "Marathi": "संभाव्य व्यावसायिक, बाजारपेठ किंवा व्यापक परिणाम",
+                              "Tamil": "சாத்தியமான வணிக, சந்தை அல்லது பரந்த தாக்கங்கள்", "Spanish": "Posibles implicaciones empresariales, de mercado o más amplias",
+                              "French": "Implications potentielles pour les affaires, le marché ou plus largement", "Korean": "잠재적인 비즈니스, 시장 또는 더 넓은 영향"},
+    "relevant risks and uncertainties": {"Hindi": "प्रासंगिक जोखिम और अनिश्चितताएँ", "Marathi": "संबंधित जोखीम आणि अनिश्चितता",
+                              "Tamil": "தொடர்புடைய அபாயங்கள் மற்றும் நிச்சயமற்ற தன்மைகள்", "Spanish": "Riesgos e incertidumbres relevantes",
+                              "French": "Risques et incertitudes pertinents", "Korean": "관련 위험 및 불확실성"},
+    "sources and article links": {"Hindi": "स्रोत और लेख लिंक", "Marathi": "स्रोत आणि लेख दुवे", "Tamil": "ஆதாரங்கள் மற்றும் கட்டுரை இணைப்புகள்",
+                              "Spanish": "Fuentes y enlaces de los artículos", "French": "Sources et liens des articles", "Korean": "출처 및 기사 링크"},
+    "company overview from the news": {"Hindi": "समाचारों के आधार पर कंपनी का अवलोकन", "Marathi": "बातम्यांवर आधारित कंपनीचा आढावा",
+                              "Tamil": "செய்திகளின் அடிப்படையில் நிறுவனத்தின் மேலோட்டம்", "Spanish": "Resumen de la empresa según las noticias",
+                              "French": "Aperçu de l'entreprise d'après l'actualité", "Korean": "뉴스로 본 기업 개요"},
+    "key developments": {"Hindi": "प्रमुख घटनाक्रम", "Marathi": "प्रमुख घडामोडी", "Tamil": "முக்கிய முன்னேற்றங்கள்",
+                         "Spanish": "Principales novedades", "French": "Principaux développements", "Korean": "주요 동향"},
+    "potential business and financial implications": {"Hindi": "संभावित व्यावसायिक और वित्तीय प्रभाव", "Marathi": "संभाव्य व्यावसायिक आणि आर्थिक परिणाम",
+                              "Tamil": "சாத்தியமான வணிக மற்றும் நிதி தாக்கங்கள்", "Spanish": "Posibles implicaciones empresariales y financieras",
+                              "French": "Implications commerciales et financières potentielles", "Korean": "잠재적인 비즈니스 및 재무적 영향"},
+}
+
+
+def translate_headings(text, language):
+    """The model sometimes leaves a section heading in English. A heading that is still one of the known English
+    headings gets its fixed translation; a heading the model already translated is left alone."""
+    def swap(match):
+        key = match.group(2).strip().rstrip(":").lower()
+        new = HEADING_WORDS.get(key, {}).get(language)
+        return f"{match.group(1)}{new}{match.group(3) or ''}" if new else match.group(0)
+    return re.sub(r"^(\s*(?:#{1,6}\s*|\*\*)(?:\d+[.)]\s*)?)(.+?)(\*\*)?[ \t]*$", swap, text, flags=re.MULTILINE)
+
+
 def parse_translated_articles(text, count):
     """Read the model's JSON answer into a list aligned with the articles (None where an article is missing)."""
     match = re.search(r"\[.*\]", text, re.DOTALL)
@@ -523,6 +557,7 @@ def translate_result(result, language, model_label):
             again = run_chain(FIX_TRANSLATE_TEMPLATE, {"language": language, "text": answer["text"]}, model_label, quick=True)["text"]
             if len(re.findall(r"[A-Za-z]", again)) < len(re.findall(r"[A-Za-z]", answer["text"])):
                 answer["text"] = again
+        answer["text"] = translate_headings(answer["text"], language)
         return answer
 
     tones = result.get("sentiment") or [None] * len(result["articles"])

@@ -7,7 +7,7 @@
 ![Data](https://img.shields.io/badge/Data-NewsAPI-1A73E8)
 ![Framework](https://img.shields.io/badge/Framework-LangChain-1c3c3c)
 ![App](https://img.shields.io/badge/App-Streamlit-ff4b4b)
-![Tests](https://img.shields.io/badge/Test%20Cases-68-success)
+![Tests](https://img.shields.io/badge/Test%20Cases-69-success)
 ![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
@@ -31,7 +31,7 @@ Rather than stopping at a summary, Gistwire lets the reader choose between four 
 > **⚠️ EVALUATION NOTICE:**
 > A supplementary slide deck ([`Gistwire_Presentation_YS.pptx`](./Gistwire_Presentation_YS.pptx)) covering the design,
 > the results and the live app, and the full test report
-> ([`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf)) with 68 test cases, screenshots and the defects found and fixed,
+> ([`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf)) with 69 test cases, screenshots and the defects found and fixed,
 > are included in this repository.
 
 ---
@@ -332,7 +332,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 | Interface | 4 | Help icons, tooltip layout, branding |
 | Setup and security | 4 | Clean install, no keys in the repository, no keys in errors, the deployed app |
 
-**Defects found while testing and fixed (13).** The ones that changed the design most:
+**Defects found while testing and fixed (17).** The ones that changed the design most:
 
 - **Unrelated articles.** NewsAPI matches the whole article text, so a search such as *Golden Globes* returned unrelated stories. A relevance check and a fourfold fetch fixed it.
 - **Retired models.** The first Groq models were no longer available for the account, so every option failed. The options now use models that were tested with a direct call.
@@ -448,7 +448,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 
 ## 📌 Conclusion
 
-Gistwire takes a search phrase to a sourced briefing in seconds. It keeps only relevant articles, ties every claim to a numbered article, lets the reader choose the model, language and format, and carries on when a model or service fails. It was tested with 68 test cases, and the problems found along the way are recorded with their fixes.
+Gistwire takes a search phrase to a sourced briefing in seconds. It keeps only relevant articles, ties every claim to a numbered article, lets the reader choose the model, language and format, and carries on when a model or service fails. It was tested with 69 test cases, and the problems found along the way are recorded with their fixes.
 
 **Final verdict:** a dependable research assistant for a first overview of recent news, with limits the project states openly: titles and descriptions only, a free news plan, and machine translation.
 

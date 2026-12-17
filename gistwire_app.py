@@ -360,7 +360,7 @@ def render_result(result):
                 st.selectbox("Show the results in", list(LANGUAGES), key="language_choice",
                              help="Translates the summary, the articles and the tone notes. English is the original.")
                 st.form_submit_button("Translate", on_click=choose_language, type="primary", width="stretch")
-    st.markdown(f'<span class="badge mode">{settings["mode"]}</span> &nbsp;<span style="color:{MUTED};font-size:.88rem;">'
+    st.markdown(f'<span class="badge mode">{settings["mode"]}</span> &nbsp;<span style="color:{INK};font-size:.88rem;">'
                 f'{settings["start"]} to {settings["end"]} · {len(articles)} article(s) · sorted: {settings["sort_label"].lower()}</span>',
                 unsafe_allow_html=True)
     if not articles:
@@ -392,10 +392,12 @@ def render_result(result):
         else:
             st.info("No summary is available for this search. The retrieved articles are in the Articles tab.")
         slug, english = file_slug(result["query_text"]), shown["language"] == ORIGINAL_LANGUAGE
+        
         left, middle, right = st.columns(3)
         left.download_button("Download Word (.docx)", lambda: build_docx_report(shown), f"gistwire_{slug}_{shown['language'].lower()}.docx", DOCX_MIME,
                              key=f"download_docx_{shown['language']}", width="stretch")
-        if english:
+        save_column = right
+        if english:                                                     # the PDF is English only, so other languages show no PDF button
             try:
                 pdf_bytes = build_pdf_report(shown)
                 middle.download_button("Download PDF", pdf_bytes, f"gistwire_{slug}.pdf", "application/pdf", key="download_pdf", width="stretch")
@@ -403,8 +405,8 @@ def render_result(result):
                 middle.button("Download PDF", disabled=True, width="stretch", help=f"The PDF could not be made: {exc}")
                 st.caption(f"The PDF could not be made ({type(exc).__name__}: {exc}). The Word download still works.")
         else:
-            middle.button("Download PDF", disabled=True, width="stretch", help="PDF is available in English only. Use the Word download for other languages.")
-        right.button("☆ Save this search", on_click=save_current_search, width="stretch")
+            save_column = middle                                        # no gap: Save moves left, the right cell stays empty
+        save_column.button("☆ Save this search", on_click=save_current_search, width="stretch")
         
     with tabs["Articles"]:
         st.caption("Numbered as the summary refers to them. Links open the original article.")

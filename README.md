@@ -67,25 +67,13 @@ A student, analyst or investor wants to know what has been reported about a subj
 
 ---
 
-## ❓ Key Questions Answered
-
-1. What has been reported recently about a company, industry or topic?
-2. What are the main developments, and which article reports each one?
-3. What could they mean for a business or a market, stated as possibilities and not as facts?
-4. Is the coverage positive, neutral or negative, article by article?
-5. Is a topic getting more or less coverage week by week?
-6. Can the same briefing be read in another language and kept as a file?
-7. What happens when a model, the news service or the network fails?
-
----
-
 ## 🚀 Project Pipeline at a Glance
 
 | Component | Environment | Purpose | Key Output |
 |---|---|---|---|
 | **langchain_config.py** | Backend module | NewsAPI retrieval, cleaning and relevance filter, LangChain prompts, model fallback, sentiment, translation, Word and PDF builders | Summary, tones, translations, report files |
 | **gistwire_app.py** | Local (VS Code) / Streamlit Cloud | The web interface: search, filters, tabs, translation, downloads, saved searches | Deployed Streamlit app |
-| **assets/** | Runtime files | Logos and the fonts used for Indic and Korean text in reports | — |
+| **assets/** | Runtime files | Logos, the README image and the fonts used in PDF reports | — |
 
 There is **no notebook**. The project is two Python files and a Streamlit app.
 
@@ -102,7 +90,7 @@ Query ─► NewsAPI (4× the articles asked for) ─► Clean + relevance filte
 ```
 
 1. **Retrieve.** NewsAPI matches the full text of articles, which the app never sees, so it asks for up to four times as many articles as needed and keeps those whose title or description mentions the searched words.
-2. **Clean.** HTML is removed, duplicates are dropped and non-English titles are filtered out on an English search.
+2. **Clean.** HTML is removed, duplicates are dropped, and titles in Chinese, Japanese or Korean script are filtered out on an English search.
 3. **Summarise.** A LangChain chain (`PromptTemplate | model | StrOutputParser`) writes the briefing. Prompts treat article text as data, forbid invented facts and require `(Article N)` citations.
 4. **Fall back.** The chosen option is tried first. On any failure (key, rate limit, timeout, empty answer) the next option answers and the page says which one did.
 5. **Analyse.** One more call rates the tone of each article. A separate NewsAPI count gives the weekly coverage chart.
@@ -158,17 +146,20 @@ All four receive the same articles and the same instructions. They report the sa
 
 ## 🗺️ Brief Tasks and Where They Are Answered
 
-| Phase | Task | Where in the code | In the app |
-|---|---|---|---|
-| Setup | Environment, API keys, requirements | `requirements.txt`, `.env.example`, `missing_setup()` | Setup message if a key is missing |
-| Retrieval | Fetch articles by query and date | `get_news_articles()`, `clean_articles()`, `is_relevant()` | Search box, filters |
-| LLM | Prompts and chain | `TOPIC_TEMPLATE`, `COMPANY_TEMPLATE`, `run_chain()` | Summary tab |
-| Model choice | Selectable models with fallback | `MODEL_OPTIONS`, `run_chain()` | Model setting |
-| Extras | Sentiment, coverage trend | `analyse_sentiment()`, `get_coverage_trend()` | Sentiment and Coverage trend tabs |
-| Output | Word and PDF reports | `build_docx_report()`, `build_pdf_report()` | Download buttons |
-| Languages | Translation of results | `translate_result()`, `localise()` | Translate menu |
-| Testing | Sample, invalid and failure cases | `Gistwire_Test_Cases.pdf` | — |
-| Documentation | README and deck | `README.md`, `Gistwire_Presentation_YS.pptx` | — |
+| Brief task | Where in the code | In the app |
+|---|---|---|
+| 1.1–1.3 Libraries, keys, environment | `requirements.txt`, `.env.example`, `missing_setup()` | Setup message if a key is missing |
+| 2.1–2.2 LangChain and Groq | `langchain_config.py`, `get_llm()` | — |
+| 3.1–3.3 and 4.2 Streamlit interface | `gistwire_app.py` | The whole app |
+| 4.1 and 4.4 NewsAPI and workflow | `get_news_articles()`, `clean_articles()`, `is_relevant()`, `TOPIC_TEMPLATE`, `COMPANY_TEMPLATE` | Search box, Summary and Articles tabs |
+| 5.1–5.3 Testing | `Gistwire_Test_Cases.pdf` | — |
+| 6.1–6.3 README, requirements, structure | `README.md`, `requirements.txt` (the app file is named `gistwire_app.py`) | — |
+| 6.4 Deployment | Streamlit Secrets, `.gitignore` | The live app |
+| 7.1 Authentication | Not built; listed in Future Scope | — |
+| 7.2 Filters, cards, loading indicators | Sidebar filters, article cards, spinners | Sidebar, Articles tab |
+| 7.3 Saved queries, exports, sentiment, historical analysis, company research | `analyse_sentiment()`, `get_coverage_trend()`, `build_docx_report()`, `build_pdf_report()` | Sentiment, Coverage trend, downloads, saved searches |
+| 7.4 Model selection | `MODEL_OPTIONS`, `run_chain()` | Model setting |
+| Beyond the brief | `translate_result()`, `suggest_query()` | Translate menu, "Did you mean" button |
 
 ---
 
@@ -198,7 +189,7 @@ Rates each article as Positive, Neutral or Negative, with a one-line reason. **R
 
 ### `run_chain(template, variables, model_label, quick=False)`
 
-The shared model runner. It tries the chosen option first and then Backup Response, logs each failure to the terminal, and raises `LLMUnavailableError` with a plain-language reason for each option when none can answer. `quick=True` asks the GPT-OSS models to think briefly, which is used for translation.
+The shared model runner. It tries the chosen option first, then Backup Response (Gemini), then the other Groq options, skipping any option that has no key. It logs each failure to the terminal and raises `LLMUnavailableError` with a plain-language reason for each option when none can answer. `quick=True` asks the GPT-OSS models to think briefly and turns off automatic retries, which is used for translation.
 
 ### `translate_result(result, language, model_label)` and `localise(result, language)`
 
@@ -320,7 +311,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 | Group | Tests | What it checks |
 |---|---|---|
 | Basic functionality | 3 | Local start, live link, a valid query end to end |
-| Sample queries | 7 | The seven sample queries, including an empty and an unrelated one |
+| Sample queries | 8 | The seven brief queries, including an empty and an unrelated one, and a misspelt company name |
 | Summary validation | 6 | Citations, source links and dates, facts kept apart from implications, relevance |
 | Failure handling | 6 | Missing key, wrong key, model unavailable, all models down, rate limit, no network |
 | Model selection | 6 | The four options, the hover text, the same facts across options |
@@ -337,7 +328,10 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 - **Unrelated articles.** NewsAPI matches the whole article text, so a search such as *Golden Globes* returned unrelated stories. A relevance check and a fourfold fetch fixed it.
 - **Retired models.** The first Groq models were no longer available for the account, so every option failed. The options now use models that were tested with a direct call.
 - **Incomplete translation.** Early translations left English sentences behind. A stricter prompt, a completeness check and one automatic retry fixed it.
-- **Slow translation.** Three long calls in a row took about a minute. Translating the summary and articles at the same time, with brief reasoning, made it fast.
+- **Slow translation.** Three long calls in a row took about a minute, and a rate-limited call could wait over a minute on its own (Korean took 76.43 s). Translating the summary and articles at the same time, with brief reasoning and no automatic retries, brought Korean to 7.97 s. A real failure is now handled by the model chain, not by waiting.
+- **Hidden network-error reason.** The status box collapsed and hid its own message. It now stays open and shows the reason.
+- **English heading on a translated page.** "Executive summary" was sometimes left in English. The headings now come from a fixed list for all six languages.
+- **No help for misspelt names.** NewsAPI does not correct spelling, so a "Did you mean" button was added. It never searches by itself.
 - **PDF after switching languages.** The PDF is now built before its button is shown.
 
 ---
@@ -416,11 +410,49 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 
 **Q: Does the app keep my searches or personal details?**
 
-**A:** No. There are no accounts and no database. Your searches are sent to NewsAPI and to the chosen model to produce the result, and nothing is kept afterwards.
+**A:** Gistwire itself keeps nothing: there are no accounts and no database, and saved searches disappear when the page is refreshed. Your search text is sent to NewsAPI and to the chosen model provider to produce the result, and each provider handles it under its own terms.
 
 **Q: Can I rely on it to make decisions?**
 
 **A:** No. It is a learning project. Summaries are written from titles and descriptions and can miss details. Use it to explore a subject and check the original articles before deciding anything important.
+
+**Q: Is it free to use?**
+
+**A:** Yes. The live app is free to open. It runs on free plans, so it can be slow or limited if many people use it at once.
+
+**Q: The page says no relevant articles were found. What should I do?**
+
+**A:** Check the spelling (a "Did you mean" button appears for likely typos), use broader words, widen the date range, or remove source filters. Quoted names must appear exactly in an article's title or description.
+
+**Q: Can I search news in other languages?**
+
+**A:** Searches run on English news. You can read the result in six other languages with the Translate menu.
+
+### Under the hood
+
+**Q: How does it stop the model from inventing facts?**
+
+**A:** The prompt gives the model only the fetched articles, tells it to treat them as data and not as instructions, forbids invented facts, statistics or sources, requires `(Article N)` citations, and asks it to say when information is insufficient. This lowers the risk but does not remove it, so the original links are always shown.
+
+**Q: What triggers the fallback, and how is the order chosen?**
+
+**A:** Any failure: a missing or rejected key, a rate limit, a timeout, or an empty answer. The order is your choice, then Backup Response (a different provider), then the other Groq options. Options without a key are skipped.
+
+**Q: What does the relevance filter do, and when does it not apply?**
+
+**A:** After asking NewsAPI for four times the articles needed, it keeps those whose title or description mentions the search: a quoted name must appear exactly, and at least half of plain words must appear. Searches that use AND, OR, NOT or brackets are left to NewsAPI.
+
+**Q: How many NewsAPI requests does one search use?**
+
+**A:** One, plus four more when Coverage trend is on. On the free plan (about 100 requests a day) that is about 20 searches a day with the trend on.
+
+**Q: Why only titles and descriptions?**
+
+**A:** The free NewsAPI plan does not return the full article text. The summary can therefore miss details, and the tone rating is only a rough guide.
+
+**Q: How was the fallback tested?**
+
+**A:** With simulated failures: missing key, wrong key, unavailable model, all models down, rate limit and no network (test group D). It was not forced against real rate limits, so real-world behaviour may differ slightly.
 
 ### Running it yourself
 
@@ -440,9 +472,6 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 
 **A:** Nothing: the next option answers by itself. The terminal shows the full reason for each failure.
 
-**Q: Can I run it in Google Colab?**
-
-**A:** The app needs its own web server, so run it on your computer or on Streamlit Cloud.
 
 ---
 
@@ -456,11 +485,21 @@ Gistwire takes a search phrase to a sourced briefing in seconds. It keeps only r
 
 ## 🚀 Future Scope
 
-- Use a paid news plan for a public service, and add full-text retrieval where licences allow.
+- Deploy on another host such as Vercel.
+- Add sign-in so saved searches last between visits.
+- Add voice-to-text input for searches.
 - Add more languages and a PDF writer that supports Indic and Korean text.
-- Keep saved searches between visits with accounts.
+- Use a paid news plan for a public service, with full-text retrieval where licences allow.
+- Send topic alerts and a daily email briefing.
 - Let users add their own sources and compare coverage between outlets.
-- Schedule recurring briefings on a topic.
+
+---
+
+## 📚 References (for ideas only)
+
+- [python-dotenv · PyPI](https://pypi.org/project/python-dotenv/)
+- [Get started · News API](https://newsapi.org/docs/get-started)
+- [Overview · GroqDocs](https://console.groq.com/docs/overview)
 
 ---
 

@@ -341,7 +341,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 - **Titles and descriptions only.** NewsAPI does not give full article text, so a summary can miss details. Check important claims against the original articles.
 - **Same facts, different words.** The four options report the same facts but write them differently.
 - **Translations are machine translations.** Names and links may stay in English. The page says so, and English is always available.
-- **PDF is English only.** Word works for every language.
+- **PDF is English only.** The bundled PDF font does not cover Hindi, Marathi, Tamil or Korean, and adding them needs extra fonts and text shaping. Word works for every language.
 - **Free plan limits.** About 100 NewsAPI requests a day (about 20 searches a day with Coverage trend on, because it makes four extra requests), a 24-hour delay and about one month of history. The free plan is meant for development, so a public or commercial service would need a paid plan.
 - **Model limits.** The Alternative option allows only a small number of output tokens a minute on the free Groq plan, so long outputs such as translations can be answered by another option. The page names the option that answered.
 - **Tone is a rough guide.** It is judged from the title and description only.
@@ -402,7 +402,7 @@ The full report is [`Gistwire_Test_Cases.pdf`](./Gistwire_Test_Cases.pdf). Each 
 
 **Q: Why can I download a PDF in English but only Word in other languages?**
 
-**A:** The PDF writer cannot yet set Indic and Korean text reliably, while Word handles it well. Word works for every language.
+**A:** The PDF font used by the app does not cover Indic and Korean scripts, and adding them needs extra fonts and text shaping, which was left for a later version. Word handles all six languages, so Word works for every language.
 
 **Q: What does "Save this search" do?**
 
@@ -485,13 +485,12 @@ Gistwire takes a search phrase to a sourced briefing in seconds. It keeps only r
 
 ## 🚀 Future Scope
 
-- Deploy on another host such as Vercel.
-- Add sign-in so saved searches last between visits.
-- Add voice-to-text input for searches.
-- Add more languages and a PDF writer that supports Indic and Korean text.
-- Use a paid news plan for a public service, with full-text retrieval where licences allow.
 - Send topic alerts and a daily email briefing.
-- Let users add their own sources and compare coverage between outlets.
+- Add sign-in so saved searches last between visits.
+- Use a paid news plan for a public service, with full-text retrieval and a longer history where licences allow.
+- Add more languages, and PDF reports for Indic and Korean scripts, which need extra fonts and text shaping.
+- Add voice search.
+- Move to production hosting with its own web address. Vercel was explored, but it would need the interface rebuilt as a web front end that calls the Python code.
 
 ---
 
